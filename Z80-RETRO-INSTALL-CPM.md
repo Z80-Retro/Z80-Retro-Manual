@@ -125,7 +125,7 @@ The `make world` recipe compiles 3 main features:
 
 * boot/firmware.bin - Firmware for the FLASH ROM.
 * retro/retro.bin - BIOS and Base OS
-* filesystem/retro.img - BIOS and Base OS plus some other utilities. - Drive A.
+* filesystem/drive.img - BIOS and Base OS plus some other utilities. - Drive A.
 
 You could go ahead and copy just the BIOS + CP/M onto the SD Card, but without
 some of the extra utilities it could be difficult to get started.  Our
