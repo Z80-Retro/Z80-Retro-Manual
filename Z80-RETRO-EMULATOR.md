@@ -21,7 +21,7 @@ $ make 2063 2063_sdl2
 
 You will need to prepare the firmware image and the SD Card image for use
 with the emulator.  As we don't have a real formatted SD Card to work with
-we need to create an SDcard.img file that will have the correctly formatted
+we need to create an sdcard.img file that will have the correctly formatted
 partitions on it.
 
 ### Build the 2063-Z80-cpm Project
@@ -42,12 +42,8 @@ This will create the following binaries needed for the next steps:
 
 ### Create the SD Card Image
 
-> [!WARNING]
-> **WARNING** This process can damage your host file system if you get it
-> wrong.  Make sure you only format the loop device after setting it up.
-
-This step is a bit more complicated and these steps are definitely ONLY going
-to work on a Linux host.
+The image is built directly in an ordinary file, so `sudo` is not needed.  These
+steps are written for a Linux host.
 
 Start by making a new folder so that we don't overwrite anything important.
 
@@ -71,45 +67,25 @@ $ cd ${HOME}/retro/emulator
 $ cp ../2063-Z80-cpm/filesystem/drive.img ./
 ```
 
-Create an empty `sdcard.img` file in the working directory.
+Create the `sdcard.img` file in the working directory, partition it and copy the
+CP/M file system on to it.
 
 ```bash
 $ cd ${HOME}/retro/emulator
-$ dd if=/dev/zero of=sdcard.img bs=1M count=129
+$ truncate -s 500M sdcard.img
+$ printf 'label: dos\nstart=2048, size=128MiB, type=db\ntype=0c\n' | /usr/sbin/sfdisk sdcard.img
+$ dd if=drive.img of=sdcard.img bs=512 seek=2048 conv=notrunc
 ```
 
-Partition the SDCard image.
+- `truncate` creates an empty 500MB image file.
+- `sfdisk` creates a 128MB CP/M partition starting at sector 2048, and a second
+  partition filling the rest of the image.
+- `dd` copies the `drive.img` CP/M file system to the start of the first
+  partition.  `conv=notrunc` stops `dd` from cutting the image file short.
 
-```bash
-$ cd ${HOME}/retro/emulator
-$ parted -s sdcard.img mklabel msdos
-$ parted -s sdcard.img mkpart primary 1 135
-```
-
-Mount the SDCard image into the kernel loopback device using the `losetup`
-command.  You must use sudo for this step.
-
-```bash
-$ sudo losetup -Pf --show sdcard.img
-```
-
-Observe which loopback device was created.  It is probably `/dev/loop0` but it
-might not be.  Whatever it is make sure the matching device name is used in the
-next step.
-
-```bash
-$ cd ${HOME}/retro/emulator
-$ sudo chown ${USER}:${USER} /dev/loop0p1
-```
-
-Copy the `drive.img` into the first partition of the mounted sdcard.img at
-/dev/loop0p1 taking care to use the correct loopback device discovered in the
-previous steps.
-
-```bash
-$ cd ${HOME}/retro/emulator
-$ sudo dd if=drive.img of=/dev/loop0p1 bs=512
-```
+**Note:** The second partition is completely optional.  It is typed as FAT32 here,
+but you can change the type if required.  To leave it out, remove `\ntype=0c`
+from the `sfdisk` line.
 
 Now you have the sdcard image ready for use with the emulator.
 
@@ -142,8 +118,8 @@ build: 2023-04-23 18:03:16+12:00
 Booting SD card partition 1
 
 Partition Table:
-C1BE: 00 20 21 00 7F 71 21 10 00 08 00 00 00 00 04 00
-C1CE: 00 71 22 10 06 BC 3D 3F 00 08 04 00 00 98 0B 00
+C1BE: 00 20 21 00 DB 71 21 10 00 08 00 00 00 00 04 00
+C1CE: 00 71 22 10 0C BC 3D 3F 00 08 04 00 00 98 0B 00
 C1DE: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 C1EE: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 

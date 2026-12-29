@@ -38,7 +38,7 @@ install the packages listed in the next section.
 ```bash
 $ sudo apt-get update
 $ sudo apt-get upgrade
-$ sudo apt-get install build-essential libi2c-dev z80asm cpmtools srecord parted
+$ sudo apt-get install build-essential libi2c-dev z80asm cpmtools srecord parted fdisk
 ```
 
 ### Test Assembler is installed correctly

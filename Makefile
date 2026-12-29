@@ -13,7 +13,7 @@ all: clean
 		--template pandoc_template/eisvogel.latex \
 		--listings \
 		-V table-use-row-colors=true \
-		-V papersize:a4paper \
+		-V papersize=a4 \
 		-V geometry:margin=2cm \
 		-V classoption=oneside \
 		-V titlepage=true \
