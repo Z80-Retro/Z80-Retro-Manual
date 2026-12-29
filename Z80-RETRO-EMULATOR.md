@@ -63,74 +63,25 @@ Validate that the last line is 00004000 (0x4000 in hex) or 16K.
 
 ### Create the SD Card Image
 
-#### !!! WARNING !!! ####
-
-**This process can damage your host file system if you get it wrong.  Make sure
-you only format the loop device after setting it up.**
-
-This step is a bit more complicated and these steps are definitely ONLY going
-to work on a Linux host.
+The image is built directly in an ordinary file, so `sudo` is not needed.  These
+steps are written for a Linux host.
 
 ```bash
 $ cd 2063-Z80-cpm/filesystem
-
-$ dd if=/dev/zero of=SDcard.img bs=1024 count=512000
-
-$ sudo losetup -Pf SDcard.img
+$ truncate -s 500M SDcard.img
+$ printf 'label: dos\nstart=2048, size=128MiB, type=db\ntype=0c\n' | /usr/sbin/sfdisk SDcard.img
+$ dd if=drive.img of=SDcard.img bs=512 seek=2048 conv=notrunc
 ```
 
-At this point you want to verify the loopback device that was created by the
-`losetup` command.  You will need it in the next step.
+- `truncate` creates an empty 500MB image file.
+- `sfdisk` creates a 128MB CP/M partition starting at sector 2048, and a second
+  partition filling the rest of the image.
+- `dd` copies the `drive.img` CP/M file system to the start of the first
+  partition.  `conv=notrunc` stops `dd` from cutting the image file short.
 
-```bash
-$ sudo losetup --all | grep SDcard
-/dev/loop12: [2050]:7215475 (/home/davelatham/dev/retro/2063-Z80-cpm/filesystem/SDcard.img)
-```
-
-The Loopback Device Setup tool `losetup` can be found here:
-[https://man7.org/linux/man-pages/man8/losetup.8.html](https://man7.org/linux/man-pages/man8/losetup.8.html)
-
-In my case here, the loopback device is `/dev/loop12` so that's what I will use.
-You must use the device name your system reports.
-
-```bash
-$ (
-echo n  # Add a new partition
-echo p  # Primary partition
-echo 1  # Partition number
-echo    # First sector (Accept default)
-echo +128M # Last sector (Accept default: varies)
-echo n  # Add a new partition
-echo p  # Primary partition
-echo 2  # Partition number
-echo    # First sector (Accept default)
-echo    # Last sector (Accept default: varies)
-echo t  # Partition Type
-echo 1  # First partition
-echo db # Tpye = CP/M
-echo t  # Partition Type
-echo 2  # Second partition
-echo 06 # Fat 16
-echo w  # Write changes
-) | sudo fdisk /dev/loop12
-```
-
-Whew! Now that you have an image file with partitions on it, you can copy the
-`drive.img` CP/M file system on to it.
-
-You should still be in the `2063-Z80-cpm/filesystem` directory.
-
-```bash
-$ sudo mkfs.msdos /dev/loop12p1
-$ sudo mkfs.msdos /dev/loop12p2
-$ sudo dd if=drive.img of=/dev/loop12p1 bs=512
-```
-
-Finally unmount the loopback disk.
-
-```bash
-$ sudo losetup -d /dev/loop12
-```
+**Note:** The second partition is completely optional.  It is typed as FAT32 here,
+but you can change the type if required.  To leave it out, remove `\ntype=0c`
+from the `sfdisk` line.
 
 You should now have a 500MB SDcard.img file.
 
@@ -151,8 +102,8 @@ Z80 Retro Board 2063.3
 Booting SD card partition 1
 
 Partition Table:
-C1BE: 00 20 21 00 7F 71 21 10 00 08 00 00 00 00 04 00
-C1CE: 00 71 22 10 06 BC 3D 3F 00 08 04 00 00 98 0B 00
+C1BE: 00 20 21 00 DB 71 21 10 00 08 00 00 00 00 04 00
+C1CE: 00 71 22 10 0C BC 3D 3F 00 08 04 00 00 98 0B 00
 C1DE: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 C1EE: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 
